@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cashier Entry</title>
+  <style>
+    body { font-family: sans-serif; background: #f1f5f9; padding: 20px; margin: 0; }
+    h1 { text-align: center; color: #1e293b; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; max-width: 900px; margin: 0 auto; }
+    .box { background: white; padding: 15px; border-radius: 8px; border: 1px solid #cbd5e1; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+    .box label { font-weight: bold; color: #475569; display: block; margin-bottom: 5px; }
+    input { width: 100%; font-size: 1.2rem; padding: 10px; border: 1px solid #94a3b8; border-radius: 5px; box-sizing: border-box; }
+    button { width: 100%; max-width: 900px; margin: 20px auto; display: block; padding: 15px; background: #10b981; color: white; border: none; font-size: 1.5rem; cursor: pointer; border-radius: 8px; font-weight: bold; }
+    button:hover { background: #059669; }
+
+    /* Print CSS Section */
+    .print-only { display: none; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: white; padding: 0; margin: 0; }
+      .print-only { display: block !important; width: 100%; max-width: 300px; margin: 0 auto; font-family: monospace; font-size: 16px; text-align: center; color: black; }
+      .print-header { font-size: 20px; font-weight: bold; border-bottom: 2px dashed #000; padding-bottom: 5px; margin-bottom: 10px; }
+      .print-meta { text-align: left; font-size: 14px; margin-bottom: 10px; border-bottom: 1px dashed #000; padding-bottom: 10px; }
+      .print-row { display: flex; justify-content: space-between; font-size: 16px; margin-bottom: 5px; }
+      .print-total { border-top: 2px dashed #000; padding-top: 5px; font-size: 18px; font-weight: bold; text-align: right; margin-top: 10px;}
+    }
+  </style>
+</head>
+<body>
+  
+  <!-- वेबवर दिसणारा भाग -->
+  <div class="no-print">
+    <h1>📝 Cashier Entry (1 Min Timer)</h1>
+    <div id="inputs" class="grid"></div>
+    <button onclick="saveAndPrint()">🖨️ Print & Save</button>
+  </div>
+
+  <!-- प्रिंटिंग वेळी दिसणारा पावतीचा भाग -->
+  <div class="print-only" id="print-section"></div>
+
+<script>
+  const container = document.getElementById('inputs');
+  for(let i=0; i<=12; i++) {
+    container.innerHTML += `<div class="box"><label>Number ${i}</label><input type="number" id="n${i}" placeholder="₹ 0" min="0"></div>`;
+  }
+
+  async function saveAndPrint() {
+    let data = {};
+    let currentTotalBill = 0;
+    let hasData = false;
+    
+    let now = new Date();
+    let dateStr = now.toLocaleDateString('en-GB'); 
+    let timeStr = now.toLocaleTimeString('en-US');
+    let serialNo = Math.floor(100000 + Math.random() * 900000);
+
+    let printHtml = `
+        <div class="print-header">CASH RECEIPT</div>
+        <div class="print-meta">
+            <div>Bill No: ${serialNo}</div>
+            <div>Date: ${dateStr}</div>
+            <div>Time: ${timeStr}</div>
+        </div>`;
+
+    for(let i=0; i<=12; i++) {
+        let val = document.getElementById('n'+i).value;
+        if(val && parseFloat(val) > 0) {
+            let amount = parseFloat(val);
+            data[i] = amount;
+            currentTotalBill += amount;
+            hasData = true;
+            printHtml += `<div class="print-row"><span>Num ${i}</span> <span>₹${amount}</span></div>`;
+            document.getElementById('n'+i).value = ''; // इनपुट क्लिअर करणे
+        }
+    }
+
+    if(!hasData) {
+        alert('Please enter amount in at least one box!');
+        return;
+    }
+
+    printHtml += `<div class="print-total">Total: ₹${currentTotalBill}</div><div style="margin-top:10px;">Thank You!</div>`;
+    
+    // पावती HTML मध्ये सेट करणे
+    document.getElementById('print-section').innerHTML = printHtml;
+    
+    // प्रिंट पॉप-अप ओपन करणे
+    window.print();
+
+    // सर्व्हरला डेटा पाठवणे
+    await fetch('/api/save', { 
+        method: 'POST', 
+        headers: {'Content-Type': 'application/json'}, 
+        body: JSON.stringify({data}) 
+    });
+  }
+</script>
+</body>
+</html>

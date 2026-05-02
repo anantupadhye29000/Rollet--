@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Premium Roulette Display</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
+  
+  <style>
+    :root { 
+        --gold-primary: #d4af37; --gold-light: #f9f1b8; --red-casino: #e63946; 
+        --dark-bg: #0b0f19; --glass-bg: rgba(15, 23, 42, 0.6); --glass-border: rgba(212, 175, 55, 0.2);
+    }
+    
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    body { 
+        font-family: 'Montserrat', sans-serif; 
+        background: radial-gradient(circle at 50% 40%, #1e293b 0%, var(--dark-bg) 80%); 
+        color: white; 
+        min-height: 100vh; 
+        overflow-x: hidden;
+    }
+
+    /* Responsive Layout Container */
+    .layout-container { 
+        display: flex; 
+        width: 100%; 
+        height: 100vh; 
+        padding: 20px;
+        gap: 30px; 
+    }
+    
+    /* Left Sidebar */
+    .left-sidebar { 
+        width: 30%; 
+        background: var(--glass-bg); backdrop-filter: blur(16px);
+        border: 1px solid var(--glass-border); border-radius: 20px; padding: 20px; 
+        display: flex; flex-direction: column; box-shadow: 0 15px 30px rgba(0, 0, 0, 0.6); 
+    }
+    .brand-title { font-family: 'Cinzel', serif; font-size: 1.8rem; color: var(--gold-primary); text-align: center; text-shadow: 0 0 10px rgba(212, 175, 55, 0.4); margin-bottom: 5px; }
+    .history-title { text-align: center; color: #94a3b8; font-size: 0.9rem; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; padding-bottom: 15px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); margin-bottom: 15px; }
+    .history-list { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; flex-grow: 1; padding-right: 5px; }
+    .history-list::-webkit-scrollbar { width: 4px; }
+    .history-list::-webkit-scrollbar-thumb { background: var(--gold-primary); border-radius: 10px; }
+    
+    .history-row { display: flex; align-items: center; background: rgba(0, 0, 0, 0.4); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 12px; padding: 10px 15px; transition: 0.3s ease; }
+    .history-row:hover { transform: translateX(5px); box-shadow: 0 0 10px rgba(212, 175, 55, 0.2); border-color: rgba(212, 175, 55, 0.4); }
+    .history-row .num-box { background: linear-gradient(135deg, #2a2a2a, #111); color: var(--gold-light); font-family: 'Cinzel', serif; font-size: 1.8rem; font-weight: 800; width: 55px; height: 55px; display: flex; justify-content: center; align-items: center; border-radius: 10px; border: 2px solid var(--gold-primary); margin-right: 15px; }
+    .history-row .details { display: flex; flex-direction: column; gap: 2px; }
+    .history-row .time { font-size: 1rem; font-weight: 600; color: #f8fafc; }
+    .history-row .date { font-size: 0.8rem; color: #64748b; font-weight: 600;}
+    .history-row.empty { justify-content: center; color: #475569; font-style: italic; border: 1px dashed #334155; background: transparent; }
+
+    /* Right Side */
+    .right-content { 
+        width: 70%; 
+        display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; 
+    }
+    
+    /* Reduced Timer Size */
+    .timer-container { 
+        position: absolute; top: 0; right: 0; 
+        background: var(--glass-bg); backdrop-filter: blur(10px); 
+        border: 1px solid var(--glass-border); 
+        padding: 8px 20px; /* Reduced padding */
+        border-radius: 40px; 
+        display: flex; align-items: center; gap: 10px; 
+        box-shadow: 0 5px 15px rgba(0,0,0,0.5); z-index: 10; 
+    }
+    .timer-label { font-size: 0.85rem; color: #94a3b8; text-transform: uppercase; font-weight: 700; letter-spacing: 1px; }
+    .timer-value { font-family: 'Cinzel', serif; font-size: 2rem; font-weight: 800; color: var(--gold-primary); text-shadow: 0 0 15px rgba(212, 175, 55, 0.5); transition: color 0.3s; }
+    .timer-value.warning { color: var(--red-casino); text-shadow: 0 0 20px rgba(230, 57, 70, 0.8); animation: pulseTimer 1s infinite alternate; }
+    @keyframes pulseTimer { 0% { transform: scale(1); } 100% { transform: scale(1.05); } }
+    
+    /* Wheel Responsiveness */
+    .wheel-panel { display: flex; justify-content: center; align-items: center; width: 100%; height: 100%; }
+    canvas { width: 100%; max-width: 800px; max-height: 90vh; object-fit: contain; filter: drop-shadow(0 20px 40px rgba(0,0,0,0.8)); }
+    
+    .result-splash { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(11, 15, 25, 0.85); backdrop-filter: blur(8px); display: flex; flex-direction: column; justify-content: center; align-items: center; opacity: 0; pointer-events: none; transition: opacity 0.5s ease; z-index: 100; }
+    .result-splash.show { opacity: 1; }
+    .splash-text { color: white; font-size: 2rem; letter-spacing: 5px; text-transform: uppercase; margin-bottom: 20px; transform: translateY(50px); transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+    .splash-number { font-family: 'Cinzel', serif; font-size: 12rem; font-weight: 800; color: var(--gold-light); text-shadow: 0 0 60px var(--gold-primary); transform: scale(0.5); transition: transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+    .result-splash.show .splash-text { transform: translateY(0); }
+    .result-splash.show .splash-number { transform: scale(1); }
+
+    .sound-btn { position: fixed; bottom: 20px; right: 20px; background: var(--gold-primary); color: #0b0f19; font-weight: bold; font-size: 1rem; padding: 10px 20px; border: none; border-radius: 50px; cursor: pointer; box-shadow: 0 10px 20px rgba(0,0,0,0.5); z-index: 1000; transition: 0.3s; font-family: 'Montserrat', sans-serif; }
+    
+    /* === MOBILE OPTIMIZATION === */
+    @media (max-width: 850px) {
+        body { overflow-y: auto; }
+        .layout-container { flex-direction: column-reverse; height: auto; padding: 10px; gap: 15px; }
+        .right-content { width: 100%; min-height: 50vh; margin-top: 10px; }
+        .left-sidebar { width: 100%; min-height: 400px; height: auto; }
+        
+        /* Adjust timer position for mobile */
+        .timer-container { position: relative; top: auto; right: auto; margin-bottom: 10px; padding: 5px 15px; }
+        .timer-value { font-size: 1.6rem; }
+        
+        /* Adjust Wheel for mobile */
+        canvas { max-height: 45vh; }
+        
+        /* Adjust Splash for mobile */
+        .splash-text { font-size: 1.5rem; }
+        .splash-number { font-size: 8rem; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="layout-container">
+  
+  <div class="left-sidebar">
+    <div class="brand-title">ROYAL CASINO</div>
+    <div class="history-title">Winning Records</div>
+    <div id="historyList" class="history-list"></div>
+  </div>
+
+  <div class="right-content">
+    <div class="timer-container">
+        <div class="timer-label">Place Bets</div>
+        <div id="timerDisplay" class="timer-value">01:00</div>
+    </div>
+    <div class="wheel-panel">
+      <!-- Resolution remains high for crispness, CSS handles size -->
+      <canvas id="wheelCanvas" width="900" height="900"></canvas>
+    </div>
+  </div>
+</div>
+
+<div id="resultSplash" class="result-splash">
+    <div class="splash-text">Winning Number</div>
+    <div id="splashNumber" class="splash-number">7</div>
+</div>
+
+<button id="soundToggle" class="sound-btn">🔊 Enable Sound</button>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+  (() => {
+    let soundEnabled = false;
+    const spinAudio = new Audio('https://assets.mixkit.co/active_storage/sfx/2020/2020-preview.mp3');
+    spinAudio.loop = true; 
+    const winAudio = new Audio('https://assets.mixkit.co/active_storage/sfx/2018/2018-preview.mp3');
+
+    document.getElementById('soundToggle').addEventListener('click', function() {
+        soundEnabled = true; this.style.display = 'none'; 
+        spinAudio.play().catch(()=>{}); spinAudio.pause();
+        winAudio.play().catch(()=>{}); winAudio.pause();
+    });
+
+    const canvas = document.getElementById('wheelCanvas');
+    const ctx = canvas.getContext('2d');
+    const centerX = canvas.width / 2;
+    const centerY = canvas.height / 2;
+    const wheelRadius = 400; 
+    const sectors = 13; 
+    const sectorAngle = (2 * Math.PI) / sectors;
+    const ballRadius = 22; 
+    const numberRadius = wheelRadius * 0.75;
+    const numbers = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+
+    function getColor(num) {
+      if (num === 0) return ['#059669', '#047857']; 
+      return num % 2 === 0 ? ['#1e293b', '#0f172a'] : ['#e63946', '#9b2226']; 
+    }
+
+    let wheelAngle = 0, ballAngle = Math.PI / 2, ballDistance = wheelRadius - ballRadius - 15, isSpinning = false;
+
+    function render() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.save(); ctx.translate(centerX, centerY); ctx.rotate(wheelAngle);
+      
+      for (let i = 0; i < sectors; i++) {
+        const start = (Math.PI / 2) + i * sectorAngle;
+        const end = start + sectorAngle;
+        const num = numbers[i];
+        const [col1, col2] = getColor(num);
+        
+        const grad = ctx.createLinearGradient(Math.cos(start)*100, Math.sin(start)*100, Math.cos(start)*wheelRadius, Math.sin(start)*wheelRadius);
+        grad.addColorStop(0, col1); grad.addColorStop(1, col2);
+        
+        ctx.beginPath(); ctx.moveTo(0,0); ctx.arc(0,0, wheelRadius, start, end); ctx.fillStyle = grad; ctx.fill();
+        ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 3; ctx.stroke();
+        
+        ctx.save(); ctx.rotate(start + sectorAngle / 2); ctx.font = 'bold 45px "Montserrat"'; ctx.fillStyle = '#ffffff';
+        ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 10; ctx.fillText(num.toString(), numberRadius, 15); ctx.restore();
+      }
+      
+      ctx.beginPath(); ctx.arc(0,0, wheelRadius, 0, 2*Math.PI); ctx.strokeStyle = '#b5943b'; ctx.lineWidth = 18; ctx.stroke();
+      ctx.beginPath(); ctx.arc(0,0, 45, 0, 2*Math.PI); ctx.fillStyle = '#0a0a0a'; ctx.fill(); ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 6; ctx.stroke();
+      ctx.beginPath(); ctx.arc(0,0, 15, 0, 2*Math.PI); ctx.fillStyle = '#d4af37'; ctx.fill();
+      ctx.restore();
+
+      ctx.beginPath(); ctx.moveTo(centerX - 25, centerY - wheelRadius + 5); ctx.lineTo(centerX + 25, centerY - wheelRadius + 5); ctx.lineTo(centerX, centerY - wheelRadius - 40); ctx.fillStyle = '#f9f1b8'; ctx.shadowColor = 'rgba(212, 175, 55, 0.8)'; ctx.shadowBlur = 20; ctx.fill();
+
+      const bx = centerX + ballDistance * Math.cos(ballAngle);
+      const by = centerY + ballDistance * Math.sin(ballAngle);
+      ctx.beginPath(); ctx.arc(bx, by, ballRadius, 0, 2*Math.PI); ctx.fillStyle = '#ffffff'; ctx.shadowColor = '#000'; ctx.shadowBlur = 15; ctx.fill(); ctx.shadowBlur = 0;
+    }
+    render();
+
+    function startSpin(num) {
+      if (isSpinning) return;
+      isSpinning = true;
+      
+      if (soundEnabled) { spinAudio.currentTime = 0; spinAudio.play().catch(e => console.log(e)); }
+      
+      const index = numbers.indexOf(num);
+      const baseTarget = (((-Math.PI - (index + 0.5) * sectorAngle) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+      const current = wheelAngle % (2 * Math.PI);
+      let finalWheel = current + (5 * 2 * Math.PI) + ((baseTarget - current) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+      if (finalWheel < current + (5 * 2 * Math.PI)) finalWheel += 2 * Math.PI;
+
+      const targetBallWorld = -Math.PI / 2;
+      let delta = (((targetBallWorld - ballAngle) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+      const finalBallAngle = ballAngle + delta + (6 * 2 * Math.PI);
+
+      const obj = { w: wheelAngle, b: ballAngle, d: wheelRadius - ballRadius - 15 };
+      
+      gsap.to(obj, {
+        w: finalWheel, b: finalBallAngle, d: numberRadius, duration: 20, ease: 'power4.out',
+        onUpdate: () => { wheelAngle = obj.w; ballAngle = obj.b; ballDistance = obj.d; render(); },
+        onComplete: () => {
+          isSpinning = false;
+          if (soundEnabled) { spinAudio.pause(); winAudio.currentTime = 0; winAudio.play().catch(e => console.log(e)); }
+
+          document.getElementById('splashNumber').textContent = num;
+          const splash = document.getElementById('resultSplash');
+          splash.classList.add('show');
+          setTimeout(() => { splash.classList.remove('show'); }, 4000);
+        }
+      });
+    }
+
+    const socket = io();
+    const timerDisplay = document.getElementById('timerDisplay');
+    const timerLabel = document.querySelector('.timer-label');
+
+    socket.on('timer', (sec) => {
+      let m = Math.floor(sec / 60), s = sec % 60;
+      timerDisplay.textContent = `${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
+      
+      if(sec <= 10 && sec > 0) {
+          timerDisplay.classList.add('warning'); timerLabel.textContent = "Hurry Up"; timerLabel.style.color = "var(--red-casino)";
+      } else if (sec === 0) {
+          timerDisplay.classList.remove('warning'); timerDisplay.textContent = "SPINNING"; timerLabel.textContent = "No Bets"; timerLabel.style.color = "#94a3b8";
+      } else {
+          timerDisplay.classList.remove('warning'); timerLabel.textContent = "Place Bets"; timerLabel.style.color = "#94a3b8";
+      }
+    });
+
+    socket.on('spin', (num) => startSpin(num));
+
+    socket.on('history', (hist) => {
+      const list = document.getElementById('historyList');
+      list.innerHTML = '';
+      for (let i = 0; i < 10; i++) {
+        const record = hist[i];
+        const row = document.createElement('div');
+        if(!record) {
+            row.className = 'history-row empty'; row.innerHTML = 'Awaiting Result...';
+        } else {
+            row.className = 'history-row';
+            row.innerHTML = `<div class="num-box">${record.num}</div><div class="details"><div class="time">${record.time}</div><div class="date">${record.date}</div></div>`;
+        }
+        list.appendChild(row);
+      }
+    });
+  })();
+</script>
+</body>
+</html>

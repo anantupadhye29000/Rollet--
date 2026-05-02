@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Superadmin Panel</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Poppins', sans-serif; background: #0f172a; color: white; padding: 20px; margin: 0; }
+    .container { max-width: 1000px; margin: 0 auto; }
+    h1 { color: #f59e0b; border-bottom: 1px solid #334155; padding-bottom: 15px; }
+    
+    .accounting-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-top: 20px; margin-bottom: 30px;}
+    .acc-box { background: #1e293b; padding: 20px; border-radius: 12px; border: 1px solid #334155; text-align: center; }
+    .acc-box h3 { margin: 0; color: #94a3b8; font-size: 1.1rem; }
+    .acc-box .val { font-size: 2.2rem; font-weight: bold; margin-top: 10px; }
+    .val-blue { color: #3b82f6; }
+    .val-red { color: #ef4444; }
+    .val-green { color: #10b981; }
+
+    .btn-collect { width: 100%; padding: 15px; background: #10b981; color: white; font-size: 1.2rem; font-weight: bold; border: none; border-radius: 10px; cursor: pointer; margin-bottom: 30px;}
+    .btn-collect:hover { background: #059669; }
+
+    .manual-sec { background: #1e293b; padding: 20px; border-radius: 10px; display: flex; gap: 15px; margin-bottom: 30px;}
+    .manual-sec input { flex: 1; padding: 10px; font-size: 1.2rem; border-radius: 5px; border: 1px solid #475569; background: #0f172a; color: white; }
+    .manual-sec button { padding: 10px 20px; background: #3b82f6; color: white; border: none; border-radius: 5px; font-weight: bold; cursor: pointer;}
+    
+    .report { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+    .item { background: #1e293b; padding: 15px; text-align: center; border-radius: 8px; border: 1px solid #334155; }
+    .item-val { color: #f59e0b; font-size: 1.5rem; font-weight: bold; margin-top: 5px; }
+    
+    @media (max-width: 768px) { .accounting-grid { grid-template-columns: 1fr; } .manual-sec { flex-direction: column;} }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>👑 Owner Control & Accounting</h1>
+
+    <h2 style="margin-top: 30px;">💰 Daily Cash Collection</h2>
+    <div class="accounting-grid">
+        <div class="acc-box">
+            <h3>Total Collection (IN)</h3>
+            <div id="accCollected" class="val val-blue">₹0</div>
+        </div>
+        <div class="acc-box">
+            <h3>Total Winnings (OUT)</h3>
+            <div id="accWinning" class="val val-red">₹0</div>
+        </div>
+        <div class="acc-box" style="border: 2px solid #10b981;">
+            <h3>Net Balance (PROFIT)</h3>
+            <div id="accBalance" class="val val-green">₹0</div>
+        </div>
+    </div>
+    
+    <button class="btn-collect" onclick="resetAccounting()">💳 Collect Cash & Reset Counter to Zero</button>
+
+    <h2>🎯 Set Manual Result</h2>
+    <div class="manual-sec">
+        <input type="number" id="mNum" placeholder="Enter Number (0-12)" min="0" max="12">
+        <button onclick="setManual()">Set Result</button>
+    </div>
+
+    <h2>📊 Current Round Live Bets</h2>
+    <div id="report" class="report"></div>
+
+  </div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+  const socket = io();
+
+  socket.on('accountingUpdate', (data) => {
+      document.getElementById('accCollected').textContent = `₹${data.collected}`;
+      document.getElementById('accWinning').textContent = `₹${data.winning}`;
+      document.getElementById('accBalance').textContent = `₹${data.balance}`;
+  });
+
+  socket.on('totalsUpdate', (records) => {
+    const r = document.getElementById('report');
+    r.innerHTML = '';
+    for(let i=0; i<=12; i++) {
+        r.innerHTML += `<div class="item">Number ${i}<div class="item-val">₹${records[i]}</div></div>`;
+    }
+  });
+
+  socket.on('roundStarted', () => { document.getElementById('mNum').value = ''; });
+
+  async function setManual() {
+    let number = document.getElementById('mNum').value;
+    if(number === '' || number < 0 || number > 12) { alert('Invalid Number!'); return; }
+    await fetch('/api/set-manual', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({number}) });
+    alert('Result set to ' + number);
+  }
+
+  async function resetAccounting() {
+    if(confirm('Are you sure you want to collect cash and reset the counters to ₹0?')) {
+        await fetch('/api/reset-accounting', {method: 'POST'});
+        alert('Counters have been reset successfully!');
+    }
+  }
+</script>
+</body>
+</html>
